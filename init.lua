@@ -90,8 +90,11 @@ P.S. You can delete this when you're done too. It's your config now! :)
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
--- Set to true if you have a Nerd Font installed and selected in the terminal
-vim.g.have_nerd_font = true
+-- Set to true if you have a Nerd Font installed and selected in the terminal.
+-- Defaults to true (macOS/Ghostty). Export NVIM_NERD_FONT=0 on a terminal whose
+-- font lacks the glyphs -- e.g. Windows Terminal's default Cascadia Mono -- so
+-- icons degrade to plain text instead of rendering as replacement boxes.
+vim.g.have_nerd_font = os.getenv 'NVIM_NERD_FONT' ~= '0'
 
 -- [[ Setting options ]]
 -- See `:help vim.o`
