@@ -178,13 +178,6 @@ vim.o.confirm = true
 --  See `:help hlsearch`
 vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
 
--- Diagnostic keymaps
-vim.keymap.set('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Open diagnostic [Q]uickfix list' })
-
--- Toggle relative line numbers
-vim.keymap.set('n', '<leader>tl', function()
-  vim.o.relativenumber = not vim.o.relativenumber
-end, { desc = '[T]oggle Relative [L]ine Numbers' })
 
 -- Exit terminal mode in the builtin terminal with a shortcut that is a bit easier
 -- for people to discover. Otherwise, you normally need to press <C-\><C-n>, which
@@ -318,6 +311,8 @@ require('lazy').setup({
       -- delay between pressing a key and opening which-key (milliseconds)
       -- this setting is independent of vim.o.timeoutlen
       delay = 0,
+      -- Only pop up for <leader>. Built-in g/z/[/]/"/' motions never show a menu.
+      triggers = { { '<leader>', mode = { 'n', 'v' } } },
       icons = {
         -- set icon mappings to true if you have a Nerd Font
         mappings = vim.g.have_nerd_font,
@@ -366,24 +361,10 @@ require('lazy').setup({
         { '<leader>g', group = '[G]it' },
         { '<leader>gh', group = '[G]it [H]istory' },
         { '<leader>go', group = '[G]it [O]pen' },
-        { '<leader>r', group = 'Misc' },
-        { '<leader>R', group = 'Snacks' },
-        { '<leader>a', group = '[A]I/Claude' },
+        { '<leader>r', group = 'Copy path' },
         { '<leader>c', group = '[C]ode' },
-
-        -- Custom keybindings from lua/custom/keybindings.lua
-        { '<leader>T', desc = 'Open [T]erminal' },
-        { '<leader>rp', desc = 'Copy file [p]ath' },
-        { '<leader>rP', desc = 'Copy absolute file [P]ath' },
-
-        -- Oil plugin keybindings
+        { '<leader>d', group = '[D]ebug' },
         { '<leader>-', desc = 'Open parent directory (floating)' },
-        { '-', desc = 'Open parent directory' },
-
-        -- Snacks plugin keybindings
-        { '<leader>Rt', desc = 'Terminal' },
-        { '<leader>Ri', desc = 'Indent Guides' },
-        { '<leader>Rs', desc = 'Smooth Scroll Toggle' },
       },
     },
   },
@@ -394,167 +375,6 @@ require('lazy').setup({
   -- you do for a plugin at the top level, you can do for a dependency.
   --
   -- Use the `dependencies` key to specify the dependencies of a particular plugin
-
-  { -- Fuzzy Finder (files, lsp, etc)
-    'nvim-telescope/telescope.nvim',
-    event = 'VimEnter',
-    dependencies = {
-      'nvim-lua/plenary.nvim',
-      { -- If encountering errors, see telescope-fzf-native README for installation instructions
-        'nvim-telescope/telescope-fzf-native.nvim',
-
-        -- `build` is used to run some command when the plugin is installed/updated.
-        -- This is only run then, not every time Neovim starts up.
-        build = 'make',
-
-        -- `cond` is a condition used to determine whether this plugin should be
-        -- installed and loaded.
-        cond = function()
-          return vim.fn.executable 'make' == 1
-        end,
-      },
-      { 'nvim-telescope/telescope-ui-select.nvim' },
-
-      -- Useful for getting pretty icons, but requires a Nerd Font.
-      { 'nvim-tree/nvim-web-devicons', enabled = vim.g.have_nerd_font },
-    },
-    config = function()
-      -- Telescope is a fuzzy finder that comes with a lot of different things that
-      -- it can fuzzy find! It's more than just a "file finder", it can search
-      -- many different aspects of Neovim, your workspace, LSP, and more!
-      --
-      -- The easiest way to use Telescope, is to start by doing something like:
-      --  :Telescope help_tags
-      --
-      -- After running this command, a window will open up and you're able to
-      -- type in the prompt window. You'll see a list of `help_tags` options and
-      -- a corresponding preview of the help.
-      --
-      -- Two important keymaps to use while in Telescope are:
-      --  - Insert mode: <c-/>
-      --  - Normal mode: ?
-      --
-      -- This opens a window that shows you all of the keymaps for the current
-      -- Telescope picker. This is really useful to discover what Telescope can
-      -- do as well as how to actually do it!
-
-      -- [[ Configure Telescope ]]
-      -- See `:help telescope` and `:help telescope.setup()`
-      require('telescope').setup {
-        -- You can put your default mappings / updates / etc. in here
-        --  All the info you're looking for is in `:help telescope.setup()`
-        --
-        defaults = {
-          file_ignore_patterns = {
-            'bingo-packs',
-          },
-          mappings = {
-            i = {
-              ['<c-enter>'] = 'select_vertical', -- Control+Enter opens in vertical split
-            },
-          },
-        },
-        pickers = {
-          live_grep = {
-            additional_args = function()
-              return { '--fixed-strings' } -- Use plain string search instead of regex
-            end,
-          },
-          grep_string = {
-            additional_args = function()
-              return { '--fixed-strings' } -- Use plain string search instead of regex
-            end,
-          },
-        },
-        extensions = {
-          ['ui-select'] = {
-            require('telescope.themes').get_dropdown(),
-          },
-        },
-      }
-
-      -- Enable Telescope extensions if they are installed
-      pcall(require('telescope').load_extension, 'fzf')
-      pcall(require('telescope').load_extension, 'ui-select')
-
-      -- Pickers powered by Snacks. All share ONE sidebar so file explorer / search / grep
-      -- swap content in a single VSCode-style left panel.
-      -- Telescope stays available via :Telescope.
-      --
-      -- IMPORTANT: closing the old picker must happen BEFORE the new picker creates its
-      -- split (doing it from picker.on_show corrupts the split layout — nvim collapses
-      -- to half-height because the close runs while the new split is being built).
-      -- Teardown is also async (picker:close() only schedules the window destroy), so
-      -- when something was closed the replacement must open on the NEXT tick: opening
-      -- in the same tick puts two sidebars on screen and the resulting WinResized
-      -- fires into the half-destroyed picker (see the List.update guard below).
-      local function close_others(keep_source)
-        local closed = false
-        for _, p in ipairs(Snacks.picker.get()) do
-          if not keep_source or p.opts.source ~= keep_source then
-            p:close()
-            closed = true
-          end
-        end
-        return closed
-      end
-      local function swap_to(open_fn)
-        if close_others() then
-          vim.schedule(open_fn) -- runs after the closed picker's scheduled teardown
-        else
-          open_fn()
-        end
-      end
-      local function focus_or_open(source, open_fn)
-        local pickers = Snacks.picker.get({ source = source })
-        if #pickers > 0 then
-          pickers[1]:focus() -- already open in the sidebar: just focus it
-          return
-        end
-        swap_to(open_fn)
-      end
-      -- For pickers that don't need focus-if-open semantics, just close-then-open.
-      local function pick(open_fn)
-        return function()
-          swap_to(open_fn)
-        end
-      end
-
-      -- snacks.nvim race (still present in v2.31): a closing picker's list window can
-      -- receive WinResized before its deferred teardown deletes the autocmd, and the
-      -- re-render indexes the already-nil `picker` field (list.lua:581). No-op instead.
-      local List = require 'snacks.picker.core.list'
-      local list_update = List.update
-      function List:update(...)
-        if not self.picker then
-          return
-        end
-        return list_update(self, ...)
-      end
-      -- File explorer + git/buffer views live in the same sidebar as search
-      vim.keymap.set('n', '<leader>e', function() focus_or_open('explorer', function() Snacks.explorer() end) end, { desc = '[E]xplorer (sidebar)' })
-      vim.keymap.set('n', '<leader>E', pick(function() Snacks.explorer { cwd = vim.uv.cwd() } end), { desc = '[E]xplorer (cwd)' })
-      vim.keymap.set('n', '<leader>ge', function() focus_or_open('git_status', Snacks.picker.git_status) end, { desc = 'Git Explorer (status)' })
-      vim.keymap.set('n', '<leader>be', function() focus_or_open('buffers', Snacks.picker.buffers) end, { desc = '[B]uffer Explorer' })
-      vim.keymap.set('n', '<leader>sf', function() focus_or_open('files', Snacks.picker.files) end, { desc = '[S]earch [F]iles' })
-      vim.keymap.set('n', '<leader>F', function() focus_or_open('files', Snacks.picker.files) end, { desc = 'Find [F]iles' })
-      vim.keymap.set('n', '<leader>sg', function() focus_or_open('grep', Snacks.picker.grep) end, { desc = '[S]earch by [G]rep' })
-      vim.keymap.set('n', '<leader>G', function() focus_or_open('grep', Snacks.picker.grep) end, { desc = '[G]rep (focus or open)' })
-      vim.keymap.set('n', '<leader>sw', pick(Snacks.picker.grep_word), { desc = '[S]earch current [W]ord' })
-      vim.keymap.set('n', '<leader>sh', pick(Snacks.picker.help), { desc = '[S]earch [H]elp' })
-      -- Keymaps open as a centered popup (see snacks.lua sources.keymaps), not
-      -- sidebar content — so no close_others/pick() here; the sidebar stays put.
-      vim.keymap.set('n', '<leader>sk', function() Snacks.picker.keymaps() end, { desc = '[S]earch [K]eymaps' })
-      vim.keymap.set('n', '<leader>s.', pick(Snacks.picker.recent), { desc = '[S]earch Recent Files' })
-      vim.keymap.set('n', '<leader>sr', pick(Snacks.picker.resume), { desc = '[S]earch [R]esume' })
-      vim.keymap.set('n', '<leader>sd', pick(Snacks.picker.diagnostics), { desc = '[S]earch [D]iagnostics' })
-      vim.keymap.set('n', '<leader><leader>', pick(Snacks.picker.buffers), { desc = '[ ] Find existing buffers' })
-      vim.keymap.set('n', '<leader>/', pick(Snacks.picker.lines), { desc = '[/] Fuzzily search in current buffer' })
-      vim.keymap.set('n', '<leader>sn', pick(function() Snacks.picker.files { cwd = vim.fn.stdpath 'config' } end), { desc = '[S]earch [N]eovim files' })
-      vim.keymap.set('n', '<leader>ss', pick(Snacks.picker.pickers), { desc = '[S]earch [S]elect Picker' })
-      vim.keymap.set('n', '<leader>s/', pick(Snacks.picker.grep_buffers), { desc = '[S]earch [/] in Open Files' })
-    end,
-  },
 
   -- LSP Plugins
   {
@@ -629,42 +449,16 @@ require('lazy').setup({
             vim.keymap.set(mode, keys, func, { buffer = event.buf, desc = 'LSP: ' .. desc })
           end
 
-          -- Rename the variable under your cursor.
-          --  Most Language Servers support renaming across files, etc.
-          map('grn', vim.lsp.buf.rename, '[R]e[n]ame')
-
-          -- Execute a code action, usually your cursor needs to be on top of an error
-          -- or a suggestion from your LSP for this to activate.
+          -- Symbol navigation (Snacks pickers: fuzzy, with preview). <C-o> jumps back.
+          map('gd', function() Snacks.picker.lsp_definitions() end, 'Goto Definition')
+          map('gD', vim.lsp.buf.declaration, 'Goto Declaration')
+          map('gR', function() Snacks.picker.lsp_references() end, 'References')
+          map('gi', function() Snacks.picker.lsp_implementations() end, 'Goto Implementation')
+          map('gy', function() Snacks.picker.lsp_type_definitions() end, 'Goto T[y]pe Definition')
+          map('<leader>o', function() Snacks.picker.lsp_symbols() end, 'Symbols (file)')
+          map('<leader>O', function() Snacks.picker.lsp_workspace_symbols() end, 'Symbols (workspace)')
+          map('<leader>cr', vim.lsp.buf.rename, '[R]ename')
           map('<leader>ca', vim.lsp.buf.code_action, '[C]ode [A]ction', { 'n', 'x' })
-
-          -- Find references for the word under your cursor.
-          map('grr', require('telescope.builtin').lsp_references, '[G]oto [R]eferences')
-
-          -- Jump to the implementation of the word under your cursor.
-          --  Useful when your language has ways of declaring types without an actual implementation.
-          map('gri', require('telescope.builtin').lsp_implementations, '[G]oto [I]mplementation')
-
-          -- Jump to the definition of the word under your cursor.
-          --  This is where a variable was first declared, or where a function is defined, etc.
-          --  To jump back, press <C-t>.
-          map('grd', require('telescope.builtin').lsp_definitions, '[G]oto [D]efinition')
-
-          -- WARN: This is not Goto Definition, this is Goto Declaration.
-          --  For example, in C this would take you to the header.
-          map('grD', vim.lsp.buf.declaration, '[G]oto [D]eclaration')
-
-          -- Fuzzy find all the symbols in your current document.
-          --  Symbols are things like variables, functions, types, etc.
-          map('gO', require('telescope.builtin').lsp_document_symbols, 'Open Document Symbols')
-
-          -- Fuzzy find all the symbols in your current workspace.
-          --  Similar to document symbols, except searches over your entire project.
-          map('gW', require('telescope.builtin').lsp_dynamic_workspace_symbols, 'Open Workspace Symbols')
-
-          -- Jump to the type of the word under your cursor.
-          --  Useful when you're not sure what type a variable is and you want to see
-          --  the definition of its *type*, not where it was *defined*.
-          map('grt', require('telescope.builtin').lsp_type_definitions, '[G]oto [T]ype Definition')
 
           -- This function resolves a difference between neovim nightly (version 0.11) and stable (version 0.10)
           ---@param client vim.lsp.Client
@@ -766,7 +560,9 @@ require('lazy').setup({
       --        For example, to see the options for `lua_ls`, you could go to: https://luals.github.io/wiki/settings/
       local servers = {
         bashls = {},
-        clangd = {},
+        -- --query-driver lets clangd ask cross-compilers (the Daisy's
+        -- arm-none-eabi-g++) for their own system headers.
+        clangd = { cmd = { 'clangd', '--query-driver=/usr/local/bin/arm-none-eabi-*' } },
         gopls = {
           settings = {
             gopls = {
@@ -1124,107 +920,6 @@ require('lazy').setup({
     --    - Show your current context: https://github.com/nvim-treesitter/nvim-treesitter-context
     --    - Treesitter + textobjects: https://github.com/nvim-treesitter/nvim-treesitter-textobjects
   },
-  { 'MunifTanjim/nui.nvim' },
-  {
-    'nvim-neo-tree/neo-tree.nvim',
-    cmd = 'Neotree',
-    -- Explorer/git/buffer keymaps moved to Snacks (single shared sidebar).
-    -- neo-tree stays installed and is still available via :Neotree.
-    deactivate = function()
-      vim.cmd [[Neotree close]]
-    end,
-    init = function()
-      -- FIX: use `autocmd` for lazy-loading neo-tree instead of directly requiring it,
-      -- because `cwd` is not set up properly.
-      vim.api.nvim_create_autocmd('BufEnter', {
-        group = vim.api.nvim_create_augroup('Neotree_start_directory', { clear = true }),
-        desc = 'Start Neo-tree with directory',
-        once = true,
-        callback = function()
-          if package.loaded['neo-tree'] then
-            return
-          else
-            local stats = vim.uv.fs_stat(vim.fn.argv(0))
-            if stats and stats.type == 'directory' then
-              require 'neo-tree'
-            end
-          end
-        end,
-      })
-    end,
-    opts = {
-      sources = { 'filesystem', 'buffers', 'git_status' },
-      open_files_do_not_replace_types = { 'terminal', 'Trouble', 'trouble', 'qf', 'Outline' },
-      filesystem = {
-        bind_to_cwd = false,
-        follow_current_file = { enabled = true },
-        use_libuv_file_watcher = true,
-        filtered_items = {
-          visible = true, -- Show hidden files by default
-          hide_dotfiles = false,
-          hide_gitignored = false,
-        },
-      },
-      window = {
-        mappings = {
-          ['l'] = 'open',
-          ['h'] = 'close_node',
-          ['<space>'] = 'none',
-          ['Y'] = {
-            function(state)
-              local node = state.tree:get_node()
-              local path = node:get_id()
-              vim.fn.setreg('+', path, 'c')
-            end,
-            desc = 'Copy Path to Clipboard',
-          },
-          ['O'] = {
-            function(state)
-              require('lazy.util').open(state.tree:get_node().path, { system = true })
-            end,
-            desc = 'Open with System Application',
-          },
-          ['P'] = { 'toggle_preview', config = { use_float = false } },
-        },
-      },
-      default_component_configs = {
-        indent = {
-          with_expanders = true, -- if nil and file nesting is enabled, will enable expanders
-          expander_collapsed = '',
-          expander_expanded = '',
-          expander_highlight = 'NeoTreeExpander',
-        },
-        git_status = {
-          symbols = {
-            unstaged = '󰄱',
-            staged = '󰱒',
-          },
-        },
-      },
-    },
-    config = function(_, opts)
-      local function on_move(data)
-        Snacks.rename.on_rename_file(data.source, data.destination)
-      end
-
-      local events = require 'neo-tree.events'
-      opts.event_handlers = opts.event_handlers or {}
-      vim.list_extend(opts.event_handlers, {
-        { event = events.FILE_MOVED, handler = on_move },
-        { event = events.FILE_RENAMED, handler = on_move },
-      })
-      require('neo-tree').setup(opts)
-      vim.api.nvim_create_autocmd('TermClose', {
-        pattern = '*lazygit',
-        callback = function()
-          if package.loaded['neo-tree.sources.git_status'] then
-            require('neo-tree.sources.git_status').refresh()
-          end
-        end,
-      })
-    end,
-  },
-
   -- The following comments only work if you have downloaded the kickstart repo, not just copy pasted the
   -- init.lua. If you want these files, they are in the repository, so you can just download them and
   -- place them in the correct locations.
@@ -1274,6 +969,7 @@ require('lazy').setup({
 
 -- Load custom keybindings
 require 'custom.keybindings'
+require 'custom.pickers'
 
 -- The line beneath this is called `modeline`. See `:help modeline`
 -- vim: ts=2 sts=2 sw=2 et

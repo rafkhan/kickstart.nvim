@@ -79,11 +79,11 @@ return {
       preset = {
         pick = nil,
         keys = {
-          { icon = ' ', key = 'f', desc = 'Find File', action = ':Telescope find_files' },
+          { icon = ' ', key = 'f', desc = 'Find File', action = ':lua Snacks.picker.files()' },
           { icon = ' ', key = 'n', desc = 'New File', action = ':ene | startinsert' },
-          { icon = ' ', key = 'g', desc = 'Find Text', action = ':Telescope live_grep' },
-          { icon = ' ', key = 'r', desc = 'Recent Files', action = ':Telescope oldfiles' },
-          { icon = ' ', key = 'c', desc = 'Config', action = ":lua require('telescope.builtin').find_files({cwd = vim.fn.stdpath('config')})" },
+          { icon = ' ', key = 'g', desc = 'Find Text', action = ':lua Snacks.picker.grep()' },
+          { icon = ' ', key = 'r', desc = 'Recent Files', action = ':lua Snacks.picker.recent()' },
+          { icon = ' ', key = 'c', desc = 'Config', action = ":lua Snacks.picker.files({cwd = vim.fn.stdpath('config')})" },
           { icon = ' ', key = 's', desc = 'Restore Session', section = 'session' },
           { icon = '󰒲 ', key = 'L', desc = 'Lazy', action = ':Lazy', enabled = package.loaded.lazy ~= nil },
           { icon = ' ', key = 'q', desc = 'Quit', action = ':qa' },
@@ -141,7 +141,7 @@ W:.*@@@@@@@     @@@@@##*       -#WW:   +-,     -   ;+@@@@@@        #+@   W*@@@@@
         border = 'rounded',
         title = ' Terminal ',
         title_pos = 'center',
-        footer = ' Press <C-/> or <leader>rt to toggle ',
+        footer = ' Press <C-/> to toggle ',
         footer_pos = 'center',
         wo = {
           winblend = 0,
@@ -201,13 +201,6 @@ W:.*@@@@@@@     @@@@@##*       -#WW:   +-,     -   ;+@@@@@@        #+@   W*@@@@@
       mode = { 'n', 'v' },
     },
     -- Terminal
-    {
-      '<leader>rt',
-      function()
-        Snacks.terminal()
-      end,
-      desc = 'Toggle Terminal',
-    },
     {
       '<C-/>',
       function()

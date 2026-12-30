@@ -7,7 +7,7 @@ return {
   keys = {
     { '<leader>Sr', '<cmd>lua require("spectre").toggle()<CR>', desc = 'Toggle Spectre' },
     { '<leader>Sw', '<cmd>lua require("spectre").open_visual({select_word=true})<CR>', desc = 'Search current word' },
-    { '<leader>Sw', '<cmd>lua require("spectre").open_file_search({select_word=true})<CR>', desc = 'Search on current file' },
+    { '<leader>Sf', '<cmd>lua require("spectre").open_file_search({select_word=true})<CR>', desc = 'Search on current file' },
     { '<leader>Ss', '<cmd>lua require("spectre").open_visual()<CR>', mode = 'v', desc = 'Search current word' },
   },
   opts = {},

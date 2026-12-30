@@ -22,9 +22,9 @@ return {
     local map = vim.keymap.set
     local opts = { noremap = true, silent = true }
 
-    -- Navigate between buffers
-    map('n', '[b', '<Cmd>BufferPrevious<CR>', vim.tbl_extend('force', opts, { desc = 'Previous buffer' }))
-    map('n', ']b', '<Cmd>BufferNext<CR>', vim.tbl_extend('force', opts, { desc = 'Next buffer' }))
+    -- Navigate between tabs (replaces the built-in H/L screen-top/bottom motions)
+    map('n', 'H', '<Cmd>BufferPrevious<CR>', vim.tbl_extend('force', opts, { desc = 'Previous tab' }))
+    map('n', 'L', '<Cmd>BufferNext<CR>', vim.tbl_extend('force', opts, { desc = 'Next tab' }))
 
     -- Close buffer
     map('n', '<C-c>', '<Cmd>BufferClose<CR>', opts)

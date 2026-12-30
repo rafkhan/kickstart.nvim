@@ -32,16 +32,27 @@ vim.keymap.set('v', '<D-s>', '<C-c><cmd>w<cr>', { desc = 'Save file' })
 -- Tab management
 vim.keymap.set('n', '<leader>x', '<Cmd>BufferClose<CR>', { desc = 'Close tab' })
 
--- Terminal
-vim.keymap.set('n', '<leader>T', function()
-  vim.cmd 'botright 10split | terminal'
-end, { desc = 'Open [T]erminal' })
+-- Splits (move between them with <C-h/j/k/l>, see init.lua)
+vim.keymap.set('n', '<leader>v', '<Cmd>vsplit<CR>', { desc = 'Split right' })
+vim.keymap.set('n', '<leader>V', '<Cmd>split<CR>', { desc = 'Split below' })
+vim.keymap.set('n', '<leader>q', '<Cmd>close<CR>', { desc = 'Close split' })
+
+-- Reminder rows: which-key only opens on <leader>, so mirror the direct tab/split
+-- keys there. Each row shows the real key (H, <C-h>, ...) and also works if pressed.
+for _, m in ipairs {
+  { 'H', 'Previous tab' },
+  { 'L', 'Next tab' },
+  { '<C-p>', 'Pick tab by letter' },
+  { '<C-h>', 'Go to left split' },
+  { '<C-j>', 'Go to split below' },
+  { '<C-k>', 'Go to split above' },
+  { '<C-l>', 'Go to right split' },
+} do
+  vim.keymap.set('n', '<leader>' .. m[1], m[1], { desc = m[2] .. ' (no leader needed)', remap = true })
+end
 
 -- Closing buffers
-vim.keymap.set('n', '<leader>bc', '<Cmd>BufferClose<CR>', { desc = 'Close' })
 vim.keymap.set('n', '<leader>bC', '<Cmd>BufferClose!<CR>', { desc = 'Close (Force)' })
-vim.keymap.set('n', '<leader>bd', '<Cmd>BufferClose<CR>', { desc = 'Delete' })
-vim.keymap.set('n', '<leader>bD', '<Cmd>BufferClose!<CR>', { desc = 'Delete (Force)' })
 vim.keymap.set('n', '<leader>bo', '<Cmd>BufferCloseAllButCurrent<CR>', { desc = 'Close All But Current' })
 vim.keymap.set('n', '<leader>bO', '<Cmd>BufferCloseAllButPinned<CR>', { desc = 'Close All But Pinned' })
 
